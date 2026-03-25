@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bienvenida Familia</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Arial;background:#000;color:#fff;overflow:hidden}
+
+.contenedor{display:flex;height:100vh}
+
+.slider-principal{flex:1;position:relative;overflow:hidden}
+
+.slide{
+  position:absolute;
+  inset:0;
+  opacity:0;
+  transition:opacity 2s;
+}
+
+.slide.activo{opacity:1}
+
+/* fondo bonito con la misma imagen */
+.fondo-blur{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  filter:blur(18px);
+  transform:scale(1.08);
+  opacity:.65;
+}
+
+/* imagen principal completa */
+.imagen-principal{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  z-index:1;
+}
+
+.capa{
+  position:absolute;
+  inset:0;
+  background:rgba(0,0,0,.30);
+  z-index:2;
+}
+
+.contenido{
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+  padding:20px;
+  z-index:3;
+}
+
+.titulo{
+  font-size:3.5rem;
+  text-shadow:0 2px 12px rgba(0,0,0,.6);
+}
+
+.mensaje{
+  font-size:1.5rem;
+  margin-top:15px;
+  text-shadow:0 2px 12px rgba(0,0,0,.6);
+}
+
+.fade-out{animation:fade 1.5s forwards}
+@keyframes fade{to{opacity:0}}
+
+.indicadores{
+  position:absolute;
+  top:20px;
+  right:20px;
+  background:rgba(255,255,255,.2);
+  padding:10px 14px;
+  border-radius:20px;
+  z-index:4;
+}
+
+.controles{
+  position:absolute;
+  bottom:20px;
+  left:50%;
+  transform:translateX(-50%);
+  display:flex;
+  gap:10px;
+  z-index:4;
+}
+
+.btn{
+  padding:10px 15px;
+  border:none;
+  border-radius:20px;
+  background:rgba(255,255,255,.2);
+  color:#fff;
+  cursor:pointer;
+}
+
+.btn:hover{
+  background:rgba(255,255,255,.3);
+}
+
+.galeria{
+  width:320px;
+  background:#111;
+  overflow:auto;
+  padding:10px;
+}
+
+.mini{
+  display:flex;
+  gap:10px;
+  margin-bottom:10px;
+  padding:8px;
+  cursor:pointer;
+  border-radius:10px;
+}
+
+.mini.activa{background:#333}
+
+.mini img{
+  width:80px;
+  height:60px;
+  object-fit:cover;
+  border-radius:6px;
+}
+
+.mini span{
+  font-size:14px;
+  line-height:1.3;
+}
+
+@media (max-width: 900px){
+  .contenedor{flex-direction:column}
+  .galeria{
+    width:100%;
+    height:180px;
+    display:flex;
+    overflow-x:auto;
+    overflow-y:hidden;
+    gap:10px;
+  }
+  .mini{
+    min-width:220px;
+    margin-bottom:0;
+    flex-shrink:0;
+  }
+  .titulo{font-size:2.4rem}
+  .mensaje{font-size:1.1rem}
+}
+</style>
+</head>
+
+<body>
+<div class="contenedor">
+
+<div class="slider-principal">
+  <div id="slides"></div>
+
+  <div class="contenido">
+    <h1 id="titulo" class="titulo">Bienvenida familia</h1>
+    <p id="mensaje" class="mensaje"></p>
+  </div>
+
+  <div id="contador" class="indicadores"></div>
+
+  <div class="controles">
+    <button class="btn" id="musicaBtn">Pausar música</button>
+    <button class="btn" id="silencioBtn">Silenciar</button>
+  </div>
+
+  <audio id="musica" autoplay loop>
+    <source src="./audio/La Familia   Elvira Piña Letra.mp3">
+  </audio>
+</div>
+
+<div class="galeria" id="galeria"></div>
+</div>
+
+<script>
+const fotos=[
+{imagen:'img/001.jpeg',mensaje:'Qué alegría tenerlos aquí'},
+{imagen:'img/002.jpeg',mensaje:'Cada recuerdo en familia vale oro'},
+{imagen:'img/003.jpeg',mensaje:'Gracias por compartir este momento'},
+{imagen:'img/004.jpeg',mensaje:'Bienvenidos con mucho amor'},
+{imagen:'img/005.jpeg',mensaje:'Un abrazo para toda la familia'},
+{imagen:'img/006.jpeg',mensaje:'Juntos creamos recuerdos inolvidables'},
+{imagen:'img/007.jpeg',mensaje:'Cada sonrisa llena este hogar'},
+{imagen:'img/008.jpeg',mensaje:'Aquí siempre hay amor y unión'},
+{imagen:'img/009.jpeg',mensaje:'La familia hace especial cada momento'},
+{imagen:'img/010.jpeg',mensaje:'Celebramos la alegría de estar juntos'},
+{imagen:'img/011.jpeg',mensaje:'Momentos sencillos, recuerdos eternos'},
+{imagen:'img/012.jpeg',mensaje:'Nuestro mayor tesoro es compartir'},
+{imagen:'img/013.jpeg',mensaje:'Cada encuentro tiene un valor especial'},
+{imagen:'img/014.jpeg',mensaje:'Familia: donde empieza el amor'},
+{imagen:'img/015.jpeg',mensaje:'Bienvenidos a un espacio lleno de cariño'},
+{imagen:'img/016.jpeg',mensaje:'Siempre hay razones para sonreír juntos'},
+{imagen:'img/017.jpeg',mensaje:'Gracias por estar aquí, familia'},
+{imagen:'img/018.jpeg',mensaje:'Compartir en familia lo hace todo mejor'},
+{imagen:'img/019.jpeg',mensaje:'Cada foto guarda un momento feliz'},
+{imagen:'img/020.jpeg',mensaje:'Bienvenida familia, esta es su casa'}
+];
+
+const slidesDiv=document.getElementById('slides');
+const galeria=document.getElementById('galeria');
+const mensaje=document.getElementById('mensaje');
+const titulo=document.getElementById('titulo');
+const contador=document.getElementById('contador');
+
+slidesDiv.innerHTML=fotos.map((f,i)=>`
+  <div class="slide ${i===0?'activo':''}">
+    <img class="fondo-blur" src="${f.imagen}" alt="">
+    <img class="imagen-principal" src="${f.imagen}" alt="Foto ${i+1}">
+    <div class="capa"></div>
+  </div>
+`).join('');
+
+galeria.innerHTML=fotos.map((f,i)=>`
+  <div class="mini ${i===0?'activa':''}" data-i="${i}">
+    <img src="${f.imagen}" alt="Miniatura ${i+1}">
+    <span>${f.mensaje}</span>
+  </div>
+`).join('');
+
+const slides=document.querySelectorAll('.slide');
+const minis=document.querySelectorAll('.mini');
+
+let i=0;
+const tiempo=15000;
+let fadeTimer;
+
+function mostrar(n){
+  slides[i].classList.remove('activo');
+  i=n;
+  slides[i].classList.add('activo');
+  mensaje.textContent=fotos[i].mensaje;
+  contador.textContent=`Foto ${i+1} de ${fotos.length}`;
+
+  mensaje.classList.remove('fade-out');
+  titulo.classList.remove('fade-out');
+
+  clearTimeout(fadeTimer);
+  fadeTimer=setTimeout(()=>{
+    mensaje.classList.add('fade-out');
+    titulo.classList.add('fade-out');
+  },4000);
+
+  minis.forEach((m,k)=>m.classList.toggle('activa',k===i));
+}
+
+let intervalo=setInterval(()=>mostrar((i+1)%fotos.length),tiempo);
+
+minis.forEach(m=>{
+  m.onclick=()=>{
+    mostrar(Number(m.dataset.i));
+    clearInterval(intervalo);
+    intervalo=setInterval(()=>mostrar((i+1)%fotos.length),tiempo);
+  }
+});
+
+mostrar(0);
+
+const musica=document.getElementById('musica');
+const musicaBtn=document.getElementById('musicaBtn');
+const silencioBtn=document.getElementById('silencioBtn');
+
+musicaBtn.onclick=()=>{
+  if(musica.paused){
+    musica.play();
+    musicaBtn.textContent='Pausar música';
+  }else{
+    musica.pause();
+    musicaBtn.textContent='Reproducir música';
+  }
+};
+
+silencioBtn.onclick=()=>{
+  musica.muted=!musica.muted;
+  silencioBtn.textContent=musica.muted?'Activar sonido':'Silenciar';
+};
+</script>
+</body>
+</html>
